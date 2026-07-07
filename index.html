@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Machine Monitor" />
+  <title>Machine Monitor</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ── APP BAR ── -->
+  <header class="appbar">
+    <div class="appbar-left">
+      <div class="appbar-title">Machine Monitor</div>
+      <div class="appbar-sub"><span id="statusDot" class="conn-dot"></span><span id="connText">Connecting…</span></div>
+    </div>
+    <div class="appbar-right">
+      <div id="clock" class="clock">--:--:--</div>
+      <button id="refreshBtn" class="icon-btn" aria-label="Refresh" title="Refresh">&#x21bb;</button>
+    </div>
+  </header>
+
+  <!-- ── PULL-TO-REFRESH INDICATOR ── -->
+  <div id="ptr" class="ptr"><span class="ptr-spinner"></span></div>
+
+  <main class="content">
+
+    <!-- ── ALARM BANNER ── -->
+    <section id="alarmBanner" class="alarm-banner hidden" role="alert">
+      <div class="alarm-head">
+        <span class="alarm-icon">&#9888;</span>
+        <span id="alarmTitle">Machines Stopped</span>
+      </div>
+      <div id="alarmTags" class="alarm-tags"></div>
+    </section>
+
+    <!-- ── FILTERS ── -->
+    <section class="filters">
+      <div class="seg" id="periodSeg">
+        <button class="seg-btn active" data-period="daily">Daily</button>
+        <button class="seg-btn" data-period="monthly">Monthly</button>
+        <button class="seg-btn" data-period="yearly">Yearly</button>
+      </div>
+      <div class="filter-row">
+        <input id="dateInput" class="date-input" type="date" />
+        <div class="seg small" id="shiftSeg">
+          <button class="seg-btn active" data-shift="all">All</button>
+          <button class="seg-btn" data-shift="1">S1</button>
+          <button class="seg-btn" data-shift="2">S2</button>
+        </div>
+      </div>
+      <div id="filterLabel" class="filter-label">Showing: Today · All Shifts</div>
+    </section>
+
+    <!-- ── SUMMARY ── -->
+    <section class="summary">
+      <div class="sum-card"><div id="runningCount" class="sum-val c-green">—</div><div class="sum-lbl">Running</div></div>
+      <div class="sum-card"><div id="stoppedCount" class="sum-val c-red">—</div><div class="sum-lbl">Stopped</div></div>
+      <div class="sum-card"><div id="totalStops" class="sum-val c-yellow">—</div><div id="stopsLabel" class="sum-lbl">Stops</div></div>
+      <div class="sum-card"><div id="totalDowntime" class="sum-val c-blue">—</div><div id="downtimeLabel" class="sum-lbl">Downtime</div></div>
+    </section>
+
+    <!-- ── TOOLBAR ── -->
+    <section class="toolbar">
+      <input id="searchBox" class="search-box" type="search" inputmode="search" placeholder="Search machine…" autocomplete="off" />
+      <select id="sortSelect" class="sort-select" aria-label="Sort">
+        <option value="name">Name</option>
+        <option value="status">Status</option>
+        <option value="downtime">Downtime &#8595;</option>
+      </select>
+    </section>
+
+    <!-- ── MACHINE LIST ── -->
+    <section id="machineList" class="machine-list"></section>
+
+    <!-- ── EMPTY / ERROR STATE ── -->
+    <div id="stateMsg" class="state-msg hidden"></div>
+
+    <footer class="foot">
+      <span id="lastRefresh">Last refresh: —</span>
+    </footer>
+  </main>
+
+  <!-- ── MACHINE DETAIL BOTTOM SHEET ── -->
+  <div id="sheetOverlay" class="sheet-overlay hidden"></div>
+
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+    <div class="sheet-handle" id="sheetHandle"></div>
+
+    <!-- Sticky header -->
+    <header class="sheet-header">
+      <div class="sheet-title-row">
+        <h2 id="sheetName" class="sheet-name">—</h2>
+        <button id="sheetClose" class="sheet-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="sheetStatus" class="sheet-status">—</div>
+      <div class="sheet-stats">
+        <div class="sh-stat"><span class="sh-lbl">Last Update</span><span id="shUpdated" class="sh-val">—</span></div>
+        <div class="sh-stat"><span class="sh-lbl">Downtime</span><span id="shDowntime" class="sh-val">—</span></div>
+        <div class="sh-stat"><span class="sh-lbl">Stops</span><span id="shStops" class="sh-val">—</span></div>
+      </div>
+    </header>
+
+    <!-- Scrollable content: loading / history / editor injected here -->
+    <div id="sheetBody" class="sheet-body"></div>
+
+    <!-- Sticky Save button -->
+    <footer id="sheetFooter" class="sheet-footer hidden">
+      <div id="saveMsg" class="save-msg"></div>
+      <button id="saveBtn" class="save-btn">Save Breakdown</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
