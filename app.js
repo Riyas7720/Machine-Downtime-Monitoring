@@ -25,6 +25,7 @@ let sortMode   = "name";
 let searchTerm = "";
 let firstLoad  = true;
 let inFlight   = false;
+let previousMachineStates = {};
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -97,13 +98,17 @@ async function loadData(manual) {
     const data = await res.json();
 
     allData   = Array.isArray(data) ? data : [];
+    
+    // 🔔 നോട്ടിഫിക്കേഷൻ ചെക്ക് ചെയ്യാനുള്ള കോഡ് ഇവിടെ ചേർക്കുന്നു
+    checkMachineStatusChanges(allData);
+
     firstLoad = false;
     hideState();
     renderAll();
     setConn("online", "Live");
     $("lastRefresh").textContent =
       "Last refresh: " + new Date().toLocaleTimeString('en-GB', { hour12: false });
-  } catch (err) {
+  }catch (err) {
     setConn("offline", "Offline");
     if (firstLoad) {
       showState(
@@ -566,7 +571,7 @@ function init() {
   tickClock();
   syncDateInput();
   wire();
-
+  requestNotificationPermission();
   // skeletons
   $("machineList").innerHTML = Array(5).fill('<div class="skel"></div>').join("");
 
@@ -578,4 +583,68 @@ function init() {
   });
 }
 
+/* ══════════════════════════════════════════════════════════════
+   NOTIFICATIONS LOGIC
+   ══════════════════════════════════════════════════════════════ */
+
+// Machine Notification Permission
+function requestNotificationPermission() {
+  if ("Notification" in window) {
+    if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+      Notification.requestPermission();
+    }
+  }
+}
+
+// Checking Status Change
+function checkMachineStatusChanges(newData) {
+  // First time Notification hide
+  if (firstLoad) {
+    newData.forEach(m => {
+      previousMachineStates[m.machine] = {
+        status: m.status,
+        downtime: Number(m.downtime) || 0
+      };
+    });
+    return;
+  }
+
+  newData.forEach(m => {
+    const prevState = previousMachineStates[m.machine];
+    
+    if (prevState) {
+      const wasRunning = prevState.status.includes("Running");
+      const isRunning = m.status.includes("Running");
+
+      // 1. Machine OFF (Stopped)
+      if (wasRunning && !isRunning) {
+        showWebNotification(`⚠️ Machine OFF`, `Machine ${m.machine} off ആയിട്ടുണ്ട്!`);
+      } 
+      
+      // 2. Machine ON (Running)
+      else if (!wasRunning && isRunning) {
+        const totalDowntimeSec = Number(m.downtime) || 0;
+        const formattedDowntime = fmtSeconds(totalDowntimeSec);
+        
+        showWebNotification(`✅ Machine ON`, `Machine ${m.machine} തിരികെ ഓൺ ആയി. Total Downtime: ${formattedDowntime}`);
+      }
+    }
+
+    // Current Status Save
+    previousMachineStates[m.machine] = {
+      status: m.status,
+      downtime: Number(m.downtime) || 0
+    };
+  });
+}
+
+// Notification
+function showWebNotification(title, message) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification(title, {
+      body: message,
+      icon: "icons/icon-192.png" // App icon
+    });
+  }
+}
 init();
